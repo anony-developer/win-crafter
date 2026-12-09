@@ -442,7 +442,9 @@
     // ============================================================
     const SUPABASE_URL = 'https://gpnlfuuyqzgejumsbhkn.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwbmxmdXV5cXpnZWp1bXNiaGtuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MzIwMzMsImV4cCI6MjExMjQwODAzM30.tG2Ms00OFmxJJfolUu2PjS-EtDTEgwcHL3Ch0EFJ7sQ';
-    const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    
+    // FIX: Renamed to 'db' to prevent collision with the CDN global variable
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     (function(){
       const toastContainer=document.getElementById('toastContainer');
@@ -558,7 +560,7 @@
         
         const fullPhone=signupCountryDial.value + phoneInput.replace(/\D/g,'');
         
-        const { data: authData, error: authError } = await supabase.auth.signUp({
+        const { data: authData, error: authError } = await db.auth.signUp({
           email: email,
           password: password
         });
@@ -566,7 +568,7 @@
         if (authError) return toastError(authError.message, 'Signup Failed');
 
         if (authData.user) {
-          const { error: profileError } = await supabase.from('profiles').insert({
+          const { error: profileError } = await db.from('profiles').insert({
             id: authData.user.id,
             fullname: fullname,
             phone: fullPhone,
@@ -591,7 +593,7 @@
         
         if(!email||!password) return toastWarning('Please enter email and password.','Missing info');
         
-        const { data, error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await db.auth.signInWithPassword({
           email: email,
           password: password
         });
@@ -607,7 +609,7 @@
         const email=document.getElementById('resetIdentifier').value.trim();
         if(!email) return toastWarning('Please enter your email.');
         
-        const { error } = await supabase.auth.resetPasswordForEmail(email);
+        const { error } = await db.auth.resetPasswordForEmail(email);
         if (error) return toastError(error.message, 'Error');
         
         toastSuccess('Password reset link sent to your email!', 'Check your inbox');
@@ -616,7 +618,7 @@
 
       // --- SUPABASE AUTH: LOGOUT ---
       document.getElementById('logoutBtn').addEventListener('click', async () => {
-        await supabase.auth.signOut();
+        await db.auth.signOut();
         currentUser = null;
         currentUserProfile = null;
         authSection.classList.remove('hidden');
@@ -636,7 +638,7 @@
 
       async function refreshProfile() {
         if (!currentUser) return;
-        const { data, error } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
+        const { data, error } = await db.from('profiles').select('*').eq('id', currentUser.id).single();
         if (data) {
           currentUserProfile = data;
           updateBalanceUI();
@@ -655,7 +657,7 @@
 
       async function renderHistory(){
         if(!currentUser) return;
-        let query = supabase.from('history').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
+        let query = db.from('history').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
         if(currentHistoryFilter!=='all') query = query.eq('type', currentHistoryFilter);
 
         const { data: history, error } = await query;
@@ -676,7 +678,7 @@
 
       // --- DASHBOARD LOAD ---
       async function showDashboard(){
-        const { data: { session }, error } = await supabase.auth.getSession();
+        const { data: { session }, error } = await db.auth.getSession();
         if (error || !session) {
           authSection.classList.remove('hidden');
           dashboardSection.classList.add('hidden');
@@ -747,7 +749,7 @@
         
         const bonus=baseAmount*BONUS_RATE;
         
-        await supabase.from('history').insert({
+        await db.from('history').insert({
           user_id: currentUser.id,
           type: 'deposit',
           description: 'Deposit request (pending)',
@@ -763,9 +765,9 @@
         const delay = getDepositApprovalDelay();
         setTimeout(async () => {
            const newBal = Number(currentUserProfile.balance || 0) + baseAmount + bonus;
-           await supabase.from('profiles').update({ balance: newBal }).eq('id', currentUser.id);
+           await db.from('profiles').update({ balance: newBal }).eq('id', currentUser.id);
            
-           await supabase.from('history').update({ status: 'finished', description: 'Deposit approved' })
+           await db.from('history').update({ status: 'finished', description: 'Deposit approved' })
              .eq('user_id', currentUser.id).eq('type', 'deposit').eq('status', 'pending');
 
            await refreshProfile();
@@ -814,10 +816,10 @@
         if(!currentUserProfile||currentUserProfile.balance<amount)return toastError('Insufficient balance for this withdrawal.','Insufficient funds');
         
         const newBal = Number(currentUserProfile.balance) - amount;
-        await supabase.from('profiles').update({ balance: newBal }).eq('id', currentUser.id);
+        await db.from('profiles').update({ balance: newBal }).eq('id', currentUser.id);
         await refreshProfile();
 
-        await supabase.from('history').insert({
+        await db.from('history').insert({
           user_id: currentUser.id,
           type: 'withdraw',
           description: 'Withdraw request (pending)',
@@ -832,7 +834,7 @@
         
         const delay = getWithdrawApprovalDelay();
         setTimeout(async () => {
-           await supabase.from('history').update({ status: 'finished', description: 'Withdraw approved' })
+           await db.from('history').update({ status: 'finished', description: 'Withdraw approved' })
              .eq('user_id', currentUser.id).eq('type', 'withdraw').eq('status', 'pending');
            renderHistory();
            toastSuccess(`Withdrawal of $${amount.toFixed(2)} approved!`, 'Withdrawal Complete');
@@ -993,11 +995,11 @@
                 aviatorPlane.className = 'aviator-plane';
                 
                 const newBal = Number(currentUserProfile.balance) + payout;
-                supabase.from('profiles').update({ balance: newBal }).eq('id', currentUser.id).then(()=>{
+                db.from('profiles').update({ balance: newBal }).eq('id', currentUser.id).then(()=>{
                   refreshProfile();
                 });
                 
-                supabase.from('history').update({
+                db.from('history').update({
                   status: 'finished',
                   description: `Aviator WON at ${target.toFixed(2)}x (crashed ${finalCrash.toFixed(2)}x)`,
                   win: true,
@@ -1011,7 +1013,7 @@
                 aviatorPlane.className = 'aviator-plane crashed';
                 playCrashFX();
                 
-                supabase.from('history').update({
+                db.from('history').update({
                   status: 'finished',
                   description: `Aviator LOST at ${target.toFixed(2)}x (crashed ${finalCrash.toFixed(2)}x)`,
                   win: false
@@ -1088,10 +1090,10 @@
         if(Number(currentUserProfile.balance) < betAmount) return toastError('Insufficient balance.','Insufficient funds');
         
         const newBal = Number(currentUserProfile.balance) - betAmount;
-        await supabase.from('profiles').update({ balance: newBal }).eq('id', currentUser.id);
+        await db.from('profiles').update({ balance: newBal }).eq('id', currentUser.id);
         await refreshProfile();
         
-        const { data: histData, error } = await supabase.from('history').insert({
+        const { data: histData, error } = await db.from('history').insert({
           user_id: currentUser.id,
           type: 'bet',
           description: `Aviator bet — Target ${targetMultiplier.toFixed(2)}x`,
@@ -1137,7 +1139,7 @@
 
       // Session Restoration Check on Load
       window.addEventListener('DOMContentLoaded', async () => {
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session } } = await db.auth.getSession();
         if (session) {
           showDashboard();
         } else {
@@ -1149,7 +1151,7 @@
       });
 
       // Auth State Change Listener (Auto-sync cross-device)
-      supabase.auth.onAuthStateChange((event, session) => {
+      db.auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_IN') {
           showDashboard();
         } else if (event === 'SIGNED_OUT') {

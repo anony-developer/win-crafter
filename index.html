@@ -443,7 +443,6 @@
     const SUPABASE_URL = 'https://gpnlfuuyqzgejumsbhkn.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwbmxmdXV5cXpnZWp1bXNiaGtuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MzIwMzMsImV4cCI6MjExMjQwODAzM30.tG2Ms00OFmxJJfolUu2PjS-EtDTEgwcHL3Ch0EFJ7sQ';
     
-    // Renamed to 'db' to prevent collision with the CDN global variable
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     (function(){
@@ -546,7 +545,7 @@
       document.getElementById('goToReset').addEventListener('click',()=>showAuthCard(resetCard));
       document.getElementById('backToLoginFromReset').addEventListener('click',()=>showAuthCard(loginCard));
 
-      // --- SUPABASE AUTH: SIGNUP ---
+      // --- SUPABASE AUTH: SIGNUP (Direct Login) ---
       document.getElementById('signupBtn').addEventListener('click', async () => {
         const fullname=document.getElementById('signupFullname').value.trim();
         const country=signupCountryInput.value;
@@ -560,7 +559,7 @@
         
         const fullPhone=signupCountryDial.value + phoneInput.replace(/\D/g,'');
         
-        // We pass the extra data here. The Database Trigger handles the rest!
+        // 1. Sign up the user in Supabase
         const { data: authData, error: authError } = await db.auth.signUp({
           email: email,
           password: password,
@@ -575,11 +574,24 @@
 
         if (authError) return toastError(authError.message, 'Signup Failed');
         
-        // NOTE: We removed the manual db.from('profiles').insert() here because the 
-        // database trigger handles it automatically now. This fixes the permission error.
+        // 2. Force an immediate login using those same credentials
+        if (authData.user) {
+          const { data: loginData, error: loginError } = await db.auth.signInWithPassword({
+            email: email,
+            password: password
+          });
 
-        toastSuccess('Account created! Please log in.', 'Welcome aboard');
-        showAuthCard(loginCard);
+          if (loginError) {
+            // Fallback if auto-login fails
+            toastWarning('Account created. Please log in.', 'Success');
+            showAuthCard(loginCard);
+            return;
+          }
+
+          // 3. Send them straight to the game dashboard
+          toastSuccess('Account created and logged in!', 'Welcome to WinCrafter');
+          showDashboard();
+        }
       });
 
       // --- SUPABASE AUTH: LOGIN ---

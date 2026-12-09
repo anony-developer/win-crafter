@@ -6,6 +6,10 @@
   <title>WinCrafter · Aviator (USD)</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800;14..32,900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  
+  <!-- SUPABASE SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
     *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent}
     :root{--bg:#f2f7f2;--surface:#fff;--surface-alt:#f8fbf8;--text-primary:#0d2818;--text-secondary:#4a6b57;--border:#d4e6d9;--primary:#0f9d58;--primary-hover:#0b8043;--primary-light:#e6f4ea;--secondary:#f4b400;--secondary-hover:#d99e00;--gold:#f4b400;--gold-dark:#c99a00;--success:#0f9d58;--danger:#db4437;--warning:#f4b400;--bet-accent:#0f9d58;--withdraw-accent:#4285f4;--shadow-sm:0 1px 3px rgba(13,40,24,.06);--shadow:0 4px 14px rgba(13,40,24,.08);--shadow-lg:0 12px 36px rgba(13,40,24,.12);--card-radius:22px;--input-radius:14px;--transition:all .2s ease}
@@ -253,7 +257,7 @@
           <div class="phone-row"><div class="phone-prefix-box" id="phonePrefixDisplay">+92</div><input type="tel" id="signupPhone" class="phone-input-box" placeholder="300 1234567" inputmode="numeric" autocomplete="tel"></div>
           <div class="phone-hint-text" id="phoneHint">Pakistan: 10 digits after the country code.</div>
         </div>
-        <div class="input-group"><label>Email</label><input type="email" id="signupEmail" class="input-field" placeholder="you@example.com" inputmode="email" autocomplete="email"></div>
+        <div class="input-group"><label>Email (Used for login)</label><input type="email" id="signupEmail" class="input-field" placeholder="you@example.com" inputmode="email" autocomplete="email"></div>
         <div class="input-group">
           <label>Password</label>
           <div class="password-wrapper"><input type="password" id="signupPassword" class="input-field" placeholder="6+ characters" autocomplete="new-password"><button type="button" class="toggle-password" id="toggleSignupPassword"><i class="fas fa-eye"></i></button></div>
@@ -268,8 +272,8 @@
 
       <div id="loginCard" class="auth-card hidden">
         <h2>Welcome back</h2>
-        <p class="auth-sub">Log in with your phone number or Email</p>
-        <div class="input-group"><label>Phone number or Email</label><input type="text" id="loginIdentifier" class="input-field" placeholder="+923001234567 or you@example.com" autocomplete="username"></div>
+        <p class="auth-sub">Log in with your Email address</p>
+        <div class="input-group"><label>Email</label><input type="email" id="loginIdentifier" class="input-field" placeholder="you@example.com" autocomplete="username"></div>
         <div class="input-group">
           <label>Password</label>
           <div class="password-wrapper"><input type="password" id="loginPassword" class="input-field" placeholder="••••••••" autocomplete="current-password"><button type="button" class="toggle-password" id="toggleLoginPassword"><i class="fas fa-eye"></i></button></div>
@@ -280,8 +284,8 @@
 
       <div id="resetCard" class="auth-card hidden">
         <h2>Reset password</h2>
-        <p class="auth-sub">Enter your registered phone number or Email and new password</p>
-        <div class="input-group"><label>Phone number or Email</label><input type="text" id="resetIdentifier" class="input-field" placeholder="+923001234567 or you@example.com" autocomplete="username"></div>
+        <p class="auth-sub">Enter your registered Email and new password</p>
+        <div class="input-group"><label>Email</label><input type="email" id="resetIdentifier" class="input-field" placeholder="you@example.com" autocomplete="username"></div>
         <div class="input-group">
           <label>New password</label>
           <div class="password-wrapper"><input type="password" id="resetNewPassword" class="input-field" placeholder="••••••••" autocomplete="new-password"><button type="button" class="toggle-password" id="toggleResetPassword"><i class="fas fa-eye"></i></button></div>
@@ -322,7 +326,6 @@
             <div class="aviator-multiplier" id="aviatorMultiplier">1.00x</div>
           </div>
 
-          <!-- Last 20 multipliers — placed in game window, below the display -->
           <div style="width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:4px;">
             <div style="font-size:13px;font-weight:700;color:var(--text-secondary);"><i class="fas fa-chart-line"></i> Last 20 multipliers</div>
           </div>
@@ -345,7 +348,7 @@
         </div>
       </div>
 
-      <!-- HISTORY PANEL (only user activities) -->
+      <!-- HISTORY PANEL -->
       <div id="historyPanel" class="panel-content hidden">
         <h3 style="margin-bottom:16px;font-size:20px;font-weight:800;"><i class="fas fa-history"></i> Transaction History</h3>
         <div class="history-subtabs" id="historySubtabs">
@@ -370,7 +373,6 @@
       </div>
       <div id="depositBinanceDetails" class="deposit-detail-box">
         <p><strong>Binance / Crypto payment (scanner):</strong></p>
-        <!-- UPDATED: Binance scanner link to the new provided image -->
         <a href="https://drive.google.com/file/d/1feJH4ooBncWmPBsoVrOSaoUBT0u2O7n8/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="scanner-full-btn"><i class="fas fa-qrcode"></i> Open Payment Scanner</a>
         <p class="text-muted mt-2" style="text-align:center;">Scan the QR code to pay. Min $10.</p>
       </div>
@@ -434,9 +436,17 @@
     </div>
   </div>
 
-    <script>
+  <script>
+    // ============================================================
+    // SUPABASE CONFIGURATION
+    // ============================================================
+    const SUPABASE_URL = 'https://gpnlfuuyqzgejumsbhkn.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwbmxmdXV5cXpnZWp1bXNiaGtuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MzIwMzMsImV4cCI6MjExMjQwODAzM30.tG2Ms00OFmxJJfolUu2PjS-EtDTEgwcHL3Ch0EFJ7sQ';
+    const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
     (function(){
       const toastContainer=document.getElementById('toastContainer');
+      
       function showToast(message,type='info',title=null,duration=4000){
         const icons={success:'fa-check-circle',error:'fa-times-circle',warning:'fa-exclamation-triangle',info:'fa-info-circle',loss:'fa-frown'};
         const titles={success:'Success',error:'Error',warning:'Warning',info:'Info',loss:'Loss'};
@@ -457,20 +467,16 @@
       window.toastLoss=(m,t)=>showToast(m,'loss',t);
       window.toastWin=(m,t)=>showToast(m,'success',t||'You won!');
 
-      // Approval time ranges
       const DEPOSIT_APPROVAL_MIN_MS = 1 * 60 * 1000;
       const DEPOSIT_APPROVAL_MAX_MS = 2 * 60 * 1000;
       const WITHDRAW_APPROVAL_MIN_MS = 2 * 60 * 1000;
       const WITHDRAW_APPROVAL_MAX_MS = 3 * 60 * 1000;
 
-      function getRandomApprovalDelay(minMs, maxMs){
-        return Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs;
-      }
+      function getRandomApprovalDelay(minMs, maxMs){return Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs;}
       function getDepositApprovalDelay(){return getRandomApprovalDelay(DEPOSIT_APPROVAL_MIN_MS, DEPOSIT_APPROVAL_MAX_MS)}
       function getWithdrawApprovalDelay(){return getRandomApprovalDelay(WITHDRAW_APPROVAL_MIN_MS, WITHDRAW_APPROVAL_MAX_MS)}
 
-      const POLL_INTERVAL_MS=5000;
-      const STORAGE_PREFIX='wincrafter_usd_v1_';
+      const STORAGE_PREFIX='wincrafter_usd_v2_';
       const BONUS_RATE=0.005;
       const USD_TO_PKR_RATE = 275;
 
@@ -479,105 +485,11 @@
         return '≈ ₨ ' + pkr.toLocaleString('en-PK');
       }
 
-      function getUsers(){return JSON.parse(localStorage.getItem(STORAGE_PREFIX+'users')||'[]')}
-      function saveUsers(u){localStorage.setItem(STORAGE_PREFIX+'users',JSON.stringify(u))}
+      let currentUser = null;
+      let currentUserProfile = null;
+      let currentHistoryFilter='all';
 
-      // ---- PERSISTENT SESSION HELPERS ----
-      function saveSession(phone) {
-        try {
-          localStorage.setItem(STORAGE_PREFIX + 'currentUser', phone);
-          sessionStorage.setItem(STORAGE_PREFIX + 'currentUser', phone);
-        } catch (e) {}
-      }
-
-      function restoreSession() {
-        try {
-          let phone = localStorage.getItem(STORAGE_PREFIX + 'currentUser');
-          if (!phone) {
-            phone = sessionStorage.getItem(STORAGE_PREFIX + 'currentUser');
-            if (phone) localStorage.setItem(STORAGE_PREFIX + 'currentUser', phone);
-          }
-          if (!phone) return null;
-          const users = getUsers();
-          const user = users.find(u => u.phone === phone);
-          if (!user) {
-            localStorage.removeItem(STORAGE_PREFIX + 'currentUser');
-            sessionStorage.removeItem(STORAGE_PREFIX + 'currentUser');
-            return null;
-          }
-          return user;
-        } catch (e) {
-          return null;
-        }
-      }
-
-      function clearSession() {
-        localStorage.removeItem(STORAGE_PREFIX + 'currentUser');
-        sessionStorage.removeItem(STORAGE_PREFIX + 'currentUser');
-      }
-
-      function getCurrentUser() {
-        const phone = localStorage.getItem(STORAGE_PREFIX + 'currentUser') ||
-                      sessionStorage.getItem(STORAGE_PREFIX + 'currentUser');
-        if (!phone) return null;
-        const user = getUsers().find(u => u.phone === phone);
-        if (!user) {
-          clearSession();
-          return null;
-        }
-        return user;
-      }
-      function setCurrentUser(p) { saveSession(p); }
-      function clearCurrentUser() { clearSession(); }
-
-      function getUserHistory(p){return JSON.parse(localStorage.getItem(STORAGE_PREFIX+'history_'+p)||'[]')}
-      function saveUserHistory(p,h){localStorage.setItem(STORAGE_PREFIX+'history_'+p,JSON.stringify(h))}
-      function addHistory(p,e){
-        const h=getUserHistory(p);
-        h.unshift(e);
-        const betsOnly=h.filter(x=>x.type==='bet');
-        const nonBets=h.filter(x=>x.type!=='bet');
-        const trimmedBets=betsOnly.slice(0,20);
-        const merged=[...trimmedBets,...nonBets].sort((a,b)=>{
-          const ta=a.id?parseInt(a.id.split('_')[1]):0;
-          const tb=b.id?parseInt(b.id.split('_')[1]):0;
-          return tb-ta;
-        });
-        saveUserHistory(p,merged);
-      }
-      function updateHistoryEntry(p,pred,upd){const h=getUserHistory(p);let ch=false;for(let i=0;i<h.length;i++){if(pred(h[i])){h[i]=Object.assign({},h[i],upd);ch=true;break}}if(ch)saveUserHistory(p,h);return ch}
-      function getPendingRequests(){try{return JSON.parse(localStorage.getItem(STORAGE_PREFIX+'pending')||'[]')}catch(e){return[]}}
-      function savePendingRequests(q){localStorage.setItem(STORAGE_PREFIX+'pending',JSON.stringify(q))}
-      function addPendingRequest(r){const q=getPendingRequests();q.push(r);savePendingRequests(q)}
-
-      function processPendingRequests(){
-        const now=Date.now();const queue=getPendingRequests();let bc=false,hc=false;
-        for(let i=queue.length-1;i>=0;i--){
-          const req=queue[i];if(now<req.approveAt)continue;
-          const users=getUsers();const ui=users.findIndex(u=>u.phone===req.phone);
-          if(ui===-1){queue.splice(i,1);continue}
-          if(req.type==='deposit'){
-            users[ui].balance=(users[ui].balance||0)+req.baseAmount+req.bonus;bc=true;saveUsers(users);
-            updateHistoryEntry(req.phone,h=>h.type==='deposit'&&h.description==='Deposit request (pending)'&&h.amount===(req.baseAmount)&&h.time===req.createdAt,{description:'Deposit approved',detail:`$${req.baseAmount.toFixed(2)} + $${req.bonus.toFixed(2)} bonus (0.5%)`,amount:req.baseAmount+req.bonus});
-            hc=true;toastSuccess(`Deposit of $${req.baseAmount.toFixed(2)} approved! Bonus $${req.bonus.toFixed(2)} added.`,'Deposit complete');
-          }else if(req.type==='withdraw'){
-            if((users[ui].balance||0)>=req.amount){
-              users[ui].balance-=req.amount;bc=true;saveUsers(users);
-              updateHistoryEntry(req.phone,h=>h.type==='withdraw'&&h.description==='Withdraw request (pending)'&&h.amount===req.amount&&h.time===req.createdAt,{description:'Withdraw approved',detail:`Full amount: $${req.amount.toFixed(2)}`,amount:req.amount});
-              hc=true;toastSuccess(`Withdrawal of $${req.amount.toFixed(2)} approved!`,'Withdrawal complete');
-            }else{
-              updateHistoryEntry(req.phone,h=>h.type==='withdraw'&&h.description==='Withdraw request (pending)'&&h.amount===req.amount&&h.time===req.createdAt,{description:'Withdraw rejected',detail:'Insufficient balance at approval time'});
-              hc=true;toastError('Withdrawal could not be processed.','Withdrawal failed');
-            }
-          }
-          queue.splice(i,1);
-        }
-        savePendingRequests(queue);
-        if(bc||hc){if(currentUser){currentUser=getCurrentUser();updateBalanceUI();renderHistory()}}
-      }
-
-      function normalizePhone(input){if(!input)return'';let c=input.trim().replace(/\D/g,'');if(!c)return'';if(c.startsWith('0'))c='92'+c.substring(1);else if(c.length===10&&!c.startsWith('92'))c='92'+c;return'+'+c}
-
+      // Theme Logic
       const themeToggle=document.getElementById('themeToggle');
       const sunIcon=document.getElementById('sunIcon');
       const moonIcon=document.getElementById('moonIcon');
@@ -604,7 +516,6 @@
       const signupCountryDial=document.getElementById('signupCountryDial');
       const phonePrefixDisplay=document.getElementById('phonePrefixDisplay');
       const phoneHint=document.getElementById('phoneHint');
-      let selectedCountry={name:"Pakistan",dial:"+92",format:"10 digits"};
 
       countryTrigger.addEventListener('click',e=>{e.stopPropagation();countryDropdown.classList.toggle('open');if(countryDropdown.classList.contains('open'))countrySearch.focus()});
       document.addEventListener('click',e=>{if(!countryTrigger.contains(e.target)&&!countryDropdown.contains(e.target))countryDropdown.classList.remove('open')});
@@ -616,7 +527,7 @@
         countryList.innerHTML=filtered.map(c=>`<div class="country-item" data-name="${c.name}" data-dial="${c.dial}" data-format="${c.format}"><span>${c.name}</span><span class="dial">${c.dial}</span></div>`).join('');
         countryList.querySelectorAll('.country-item').forEach(item=>{item.addEventListener('click',()=>{selectCountry(item.dataset.name,item.dataset.dial,item.dataset.format);countryDropdown.classList.remove('open');countrySearch.value='';renderCountryList('')})});
       }
-      function selectCountry(name,dial,format){selectedCountry={name,dial,format};signupCountryInput.value=name;signupCountryDial.value=dial;phonePrefixDisplay.textContent=dial;phoneHint.textContent=`${name}: ${format} after the country code.`;countryTriggerLabel.textContent=`${name} (${dial})`;document.getElementById('signupPhone').value=''}
+      function selectCountry(name,dial,format){signupCountryInput.value=name;signupCountryDial.value=dial;phonePrefixDisplay.textContent=dial;phoneHint.textContent=`${name}: ${format} after the country code.`;countryTriggerLabel.textContent=`${name} (${dial})`;document.getElementById('signupPhone').value=''}
       function initCountryPicker(){selectCountry("Pakistan","+92","10 digits");renderCountryList('')}
       initCountryPicker();
       function resetCountrySelection(){selectCountry("Pakistan","+92","10 digits")}
@@ -633,69 +544,124 @@
       document.getElementById('goToReset').addEventListener('click',()=>showAuthCard(resetCard));
       document.getElementById('backToLoginFromReset').addEventListener('click',()=>showAuthCard(loginCard));
 
-      document.getElementById('signupBtn').addEventListener('click',()=>{
+      // --- SUPABASE AUTH: SIGNUP ---
+      document.getElementById('signupBtn').addEventListener('click', async () => {
         const fullname=document.getElementById('signupFullname').value.trim();
         const country=signupCountryInput.value;
-        const countryDial=signupCountryDial.value;
         const phoneInput=document.getElementById('signupPhone').value.trim();
         const email=document.getElementById('signupEmail').value.trim();
         const password=document.getElementById('signupPassword').value;
         const confirm=document.getElementById('signupConfirm').value;
-        if(!fullname||!phoneInput||!email||!password||!confirm)return toastWarning('Please fill all fields.','Missing info');
-        if(password!==confirm)return toastError('Passwords do not match.','Password mismatch');
-        if(!email.includes('@'))return toastError('Please use a valid email address.','Invalid email');
-        const digitsOnly=phoneInput.replace(/\D/g,'');
-        if(digitsOnly.length<5)return toastError('Please enter a valid phone number.','Invalid phone');
-        const fullPhone=countryDial+digitsOnly;
-        const users=getUsers();
-        if(users.find(u=>u.phone===fullPhone))return toastError('Phone already registered.','Account exists');
-        if(users.find(u=>u.email===email))return toastError('Email already registered.','Account exists');
-        const newUser={fullname,country,phone:fullPhone,email,password,balance:0};
-        users.push(newUser);saveUsers(users);setCurrentUser(fullPhone);toastSuccess('Account created! Redirecting...','Welcome aboard');showDashboard();
+        
+        if(!fullname||!phoneInput||!email||!password||!confirm) return toastWarning('Please fill all fields.','Missing info');
+        if(password!==confirm) return toastError('Passwords do not match.','Password mismatch');
+        
+        const fullPhone=signupCountryDial.value + phoneInput.replace(/\D/g,'');
+        
+        const { data: authData, error: authError } = await supabase.auth.signUp({
+          email: email,
+          password: password
+        });
+
+        if (authError) return toastError(authError.message, 'Signup Failed');
+
+        if (authData.user) {
+          const { error: profileError } = await supabase.from('profiles').insert({
+            id: authData.user.id,
+            fullname: fullname,
+            phone: fullPhone,
+            country: country,
+            balance: 0
+          });
+
+          if (profileError) {
+            console.error(profileError);
+            return toastError('Failed to create profile data.', 'Database Error');
+          }
+          
+          toastSuccess('Account created! Please log in.', 'Welcome aboard');
+          showAuthCard(loginCard);
+        }
       });
 
-      document.getElementById('loginBtn').addEventListener('click',()=>{
-        const identifier=document.getElementById('loginIdentifier').value.trim();
+      // --- SUPABASE AUTH: LOGIN ---
+      document.getElementById('loginBtn').addEventListener('click', async () => {
+        const email=document.getElementById('loginIdentifier').value.trim();
         const password=document.getElementById('loginPassword').value;
-        if(!identifier||!password)return toastWarning('Please enter your credentials.','Missing info');
-        const users=getUsers();let user=null;const lowerId=identifier.toLowerCase();
-        user=users.find(u=>u.email.toLowerCase()===lowerId&&u.password===password);
-        if(!user){const normalized=normalizePhone(identifier);user=users.find(u=>u.phone===normalized&&u.password===password)}
-        if(!user)return toastError('Invalid credentials. Please try again.','Login failed');
-        setCurrentUser(user.phone);toastSuccess(`Welcome back, ${user.fullname}!`,'Logged in');showDashboard();
+        
+        if(!email||!password) return toastWarning('Please enter email and password.','Missing info');
+        
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: email,
+          password: password
+        });
+
+        if (error) return toastError(error.message, 'Login Failed');
+        
+        toastSuccess('Logged in successfully!', 'Welcome back');
+        showDashboard();
       });
 
-      document.getElementById('resetBtn').addEventListener('click',()=>{
-        const identifier=document.getElementById('resetIdentifier').value.trim();
-        const newPass=document.getElementById('resetNewPassword').value;
-        if(!identifier||!newPass)return toastWarning('Please fill all fields.','Missing info');
-        const users=getUsers();let user=null;const lowerId=identifier.toLowerCase();
-        user=users.find(u=>u.email.toLowerCase()===lowerId);
-        if(!user){const normalized=normalizePhone(identifier);user=users.find(u=>u.phone===normalized)}
-        if(!user)return toastError('No account found with that phone or email.','Not found');
-        user.password=newPass;saveUsers(users);toastSuccess('Password updated! Please log in.','Success');showAuthCard(loginCard);
+      // --- SUPABASE AUTH: RESET PASSWORD ---
+      document.getElementById('resetBtn').addEventListener('click', async () => {
+        const email=document.getElementById('resetIdentifier').value.trim();
+        if(!email) return toastWarning('Please enter your email.');
+        
+        const { error } = await supabase.auth.resetPasswordForEmail(email);
+        if (error) return toastError(error.message, 'Error');
+        
+        toastSuccess('Password reset link sent to your email!', 'Check your inbox');
+        showAuthCard(loginCard);
       });
 
-      let currentUser=null;
-      let currentHistoryFilter='all';
+      // --- SUPABASE AUTH: LOGOUT ---
+      document.getElementById('logoutBtn').addEventListener('click', async () => {
+        await supabase.auth.signOut();
+        currentUser = null;
+        currentUserProfile = null;
+        authSection.classList.remove('hidden');
+        dashboardSection.classList.add('hidden');
+        document.getElementById('logoutBtn').classList.add('hidden');
+        showAuthCard(signupCard);
+        resetCountrySelection();
+        toastInfo('You have been logged out successfully.','Logged out');
+        stopAutoPlay();
+      });
 
-      function updateBalanceUI(){if(!currentUser)return;document.getElementById('balanceDisplay').textContent=currentUser.balance.toFixed(2)}
+      // --- SUPABASE DATA: BALANCE & HISTORY ---
+      function updateBalanceUI(){
+        if(!currentUserProfile) return;
+        document.getElementById('balanceDisplay').textContent = Number(currentUserProfile.balance || 0).toFixed(2);
+      }
+
+      async function refreshProfile() {
+        if (!currentUser) return;
+        const { data, error } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
+        if (data) {
+          currentUserProfile = data;
+          updateBalanceUI();
+        }
+      }
 
       function formatHistoryEntry(entry){
         let icon='fa-circle',typeClass='',amountClass='',amountSign='';
         if(entry.type==='deposit'){icon='fa-arrow-down';typeClass='deposit';amountClass='positive';amountSign='+'}
         else if(entry.type==='withdraw'){icon='fa-arrow-up';typeClass='withdraw';amountClass='negative';amountSign='-'}
         else if(entry.type==='bet'){if(entry.win){icon='fa-trophy';typeClass='bet bet-won';amountClass='positive';amountSign='+'}else{icon='fa-plane';typeClass='bet bet-lost';amountClass='negative';amountSign='-'}}
-        return `<div class="history-item ${typeClass}"><div class="history-info"><div class="history-type"><i class="fas ${icon}"></i> ${entry.description}</div><div class="history-detail">${entry.detail||''}</div></div><div style="text-align:right;"><div class="history-amount ${amountClass}">${amountSign}$${Math.abs(entry.amount).toFixed(2)}</div><div class="history-time">${entry.time}</div></div></div>`;
+        
+        const timeStr = new Date(entry.created_at).toLocaleString();
+        return `<div class="history-item ${typeClass}"><div class="history-info"><div class="history-type"><i class="fas ${icon}"></i> ${entry.description}</div><div class="history-detail">${entry.detail||''}</div></div><div style="text-align:right;"><div class="history-amount ${amountClass}">${amountSign}$${Math.abs(entry.amount).toFixed(2)}</div><div class="history-time">${timeStr}</div></div></div>`;
       }
 
-      function renderHistory(){
-        if(!currentUser)return;
-        const allHistory=getUserHistory(currentUser.phone);
+      async function renderHistory(){
+        if(!currentUser) return;
+        let query = supabase.from('history').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
+        if(currentHistoryFilter!=='all') query = query.eq('type', currentHistoryFilter);
+
+        const { data: history, error } = await query;
         const container=document.getElementById('historyList');
-        let history=allHistory;
-        if(currentHistoryFilter!=='all')history=allHistory.filter(h=>h.type===currentHistoryFilter);
-        if(history.length===0){
+        
+        if (error || !history || history.length === 0){
           const iconMap={all:'fa-inbox',deposit:'fa-arrow-down',withdraw:'fa-arrow-up',bet:'fa-plane'};
           const labelMap={all:'No transactions yet.',deposit:'No deposits yet.',withdraw:'No withdrawals yet.',bet:'No bets yet.'};
           container.innerHTML=`<div class="empty-history"><i class="fas ${iconMap[currentHistoryFilter]||'fa-inbox'}"></i><p>${labelMap[currentHistoryFilter]||'No transactions yet.'}</p></div>`;
@@ -708,20 +674,30 @@
         btn.addEventListener('click',()=>{document.querySelectorAll('.history-subtab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');currentHistoryFilter=btn.dataset.subtab;renderHistory()});
       });
 
-      function showDashboard(){
-        currentUser=getCurrentUser();
-        if(!currentUser){authSection.classList.remove('hidden');dashboardSection.classList.add('hidden');document.getElementById('logoutBtn').classList.add('hidden');startAutoPlay();return}
-        authSection.classList.add('hidden');dashboardSection.classList.remove('hidden');document.getElementById('logoutBtn').classList.remove('hidden');
-        document.getElementById('welcomeUsername').textContent=`Welcome, ${currentUser.fullname}`;
-        updateBalanceUI();renderHistory();processPendingRequests();
+      // --- DASHBOARD LOAD ---
+      async function showDashboard(){
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error || !session) {
+          authSection.classList.remove('hidden');
+          dashboardSection.classList.add('hidden');
+          document.getElementById('logoutBtn').classList.add('hidden');
+          startAutoPlay();
+          return;
+        }
+
+        currentUser = session.user;
+        await refreshProfile();
+
+        authSection.classList.add('hidden');
+        dashboardSection.classList.remove('hidden');
+        document.getElementById('logoutBtn').classList.remove('hidden');
+        document.getElementById('welcomeUsername').textContent=`Welcome, ${currentUserProfile.fullname || 'User'}`;
+        
+        renderHistory();
         startAutoPlay();
       }
 
-      document.getElementById('logoutBtn').addEventListener('click',()=>{
-        clearCurrentUser();authSection.classList.remove('hidden');dashboardSection.classList.add('hidden');document.getElementById('logoutBtn').classList.add('hidden');
-        showAuthCard(signupCard);resetCountrySelection();currentUser=null;toastInfo('You have been logged out successfully.','Logged out');stopAutoPlay();
-      });
-
+      // Tabs
       const tabGame=document.getElementById('tabGame');
       const tabHistory=document.getElementById('tabHistory');
       const gamePanel=document.getElementById('gamePanel');
@@ -729,6 +705,7 @@
       tabGame.addEventListener('click',()=>{tabGame.classList.add('active');tabHistory.classList.remove('active');gamePanel.classList.remove('hidden');historyPanel.classList.add('hidden')});
       tabHistory.addEventListener('click',()=>{tabHistory.classList.add('active');tabGame.classList.remove('active');historyPanel.classList.remove('hidden');gamePanel.classList.add('hidden');renderHistory()});
 
+      // Modals
       const depositModal=document.getElementById('depositModal');
       const withdrawModal=document.getElementById('withdrawModal');
       document.getElementById('depositBtn').addEventListener('click',()=>{depositModal.classList.remove('hidden');document.getElementById('depositPendingMessage').classList.add('hidden')});
@@ -737,12 +714,12 @@
       document.getElementById('closeWithdrawModal').addEventListener('click',()=>withdrawModal.classList.add('hidden'));
       window.addEventListener('click',e=>{if(e.target===depositModal)depositModal.classList.add('hidden');if(e.target===withdrawModal)withdrawModal.classList.add('hidden')});
 
+      // Deposit Logic
       const depositMethodBtns=document.querySelectorAll('[data-method]');
       const binanceDetail=document.getElementById('depositBinanceDetails');
       const bankDetail=document.getElementById('depositBankDetails');
       const usdExtra=document.getElementById('usdExtraFields');
-      let depositMethod='binance';
-      depositMethodBtns.forEach(btn=>{btn.addEventListener('click',()=>{depositMethodBtns.forEach(b=>b.classList.remove('active'));btn.classList.add('active');depositMethod=btn.dataset.method;if(depositMethod==='binance'){binanceDetail.classList.remove('hidden');bankDetail.classList.add('hidden');usdExtra.classList.remove('hidden')}else{binanceDetail.classList.add('hidden');bankDetail.classList.remove('hidden');usdExtra.classList.remove('hidden')}})});
+      depositMethodBtns.forEach(btn=>{btn.addEventListener('click',()=>{depositMethodBtns.forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(btn.dataset.method==='binance'){binanceDetail.classList.remove('hidden');bankDetail.classList.add('hidden');usdExtra.classList.remove('hidden')}else{binanceDetail.classList.add('hidden');bankDetail.classList.remove('hidden');usdExtra.classList.remove('hidden')}})});
 
       const depositUsdAmount=document.getElementById('depositUsdAmount');
       const depositTotalUsd=document.getElementById('depositTotalUsd');
@@ -761,29 +738,49 @@
       depositUsdAmount.addEventListener('blur',()=>{let val=parseFloat(depositUsdAmount.value);if(isNaN(val)||val<10)val=10;depositUsdAmount.value=val;refreshDepositSummary()});
       refreshDepositSummary();
 
-      document.getElementById('requestDepositBtn').addEventListener('click',()=>{
+      // Request Deposit
+      document.getElementById('requestDepositBtn').addEventListener('click', async () => {
         const screenshot=document.getElementById('depositScreenshot').files[0];
         if(!screenshot)return toastWarning('Please upload a screenshot of your payment.','Screenshot required');
-        let baseAmount=0;
-        if(depositMethod==='bank'||depositMethod==='binance'){baseAmount=parseFloat(depositUsdAmount.value)||0;if(baseAmount<10)return toastError('Minimum deposit is $10.','Amount too low')}
+        let baseAmount=parseFloat(depositUsdAmount.value)||0;
+        if(baseAmount<10)return toastError('Minimum deposit is $10.','Amount too low');
+        
         const bonus=baseAmount*BONUS_RATE;
-        const createdAt=new Date().toLocaleString();
-        const approvalDelay = getDepositApprovalDelay();
-        const approveAt=Date.now()+approvalDelay;
+        
+        await supabase.from('history').insert({
+          user_id: currentUser.id,
+          type: 'deposit',
+          description: 'Deposit request (pending)',
+          detail: `Amount: $${baseAmount} (bonus $${bonus.toFixed(2)})`,
+          amount: baseAmount + bonus,
+          status: 'pending'
+        });
+
+        toastInfo(`Deposit will approve within 2 Minutes.`, 'Request pending');
         document.getElementById('depositPendingMessage').classList.remove('hidden');
-        toastInfo(`Deposit will approve within 2 Minutes. Bonus 0.5% added.`,'Request pending');
-        addHistory(currentUser.phone,{type:'deposit',description:'Deposit request (pending)',detail:depositMethod==='bank'?`Bank transfer • $${baseAmount} (bonus $${bonus.toFixed(2)})`:`Crypto • $${baseAmount} (bonus $${bonus.toFixed(2)})`,amount:baseAmount,time:createdAt});
         renderHistory();
-        addPendingRequest({id:'dep_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),type:'deposit',phone:currentUser.phone,baseAmount:baseAmount,bonus:bonus,detailApproved:depositMethod==='bank'?`Bank transfer • $${baseAmount} + bonus $${bonus.toFixed(2)}`:`Crypto • $${baseAmount} + bonus $${bonus.toFixed(2)}`,createdAt:createdAt,approveAt:approveAt});
-        setTimeout(processPendingRequests,approvalDelay+500);
+        
+        const delay = getDepositApprovalDelay();
+        setTimeout(async () => {
+           const newBal = Number(currentUserProfile.balance || 0) + baseAmount + bonus;
+           await supabase.from('profiles').update({ balance: newBal }).eq('id', currentUser.id);
+           
+           await supabase.from('history').update({ status: 'finished', description: 'Deposit approved' })
+             .eq('user_id', currentUser.id).eq('type', 'deposit').eq('status', 'pending');
+
+           await refreshProfile();
+           renderHistory();
+           toastSuccess(`Deposit of $${baseAmount.toFixed(2)} approved!`, 'Deposit Complete');
+        }, delay);
+
         setTimeout(()=>depositModal.classList.add('hidden'),2000);
       });
 
+      // Withdraw Logic
       const withdrawMethodBtns=document.querySelectorAll('[data-wmethod]');
       const binanceWithdrawFields=document.getElementById('withdrawBinanceFields');
       const bankWithdrawFields=document.getElementById('withdrawBankFields');
-      let withdrawMethod='binance';
-      withdrawMethodBtns.forEach(btn=>{btn.addEventListener('click',()=>{withdrawMethodBtns.forEach(b=>b.classList.remove('active'));btn.classList.add('active');withdrawMethod=btn.dataset.wmethod;if(withdrawMethod==='binance'){binanceWithdrawFields.classList.remove('hidden');bankWithdrawFields.classList.add('hidden')}else{binanceWithdrawFields.classList.add('hidden');bankWithdrawFields.classList.remove('hidden')}})});
+      withdrawMethodBtns.forEach(btn=>{btn.addEventListener('click',()=>{withdrawMethodBtns.forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(btn.dataset.wmethod==='binance'){binanceWithdrawFields.classList.remove('hidden');bankWithdrawFields.classList.add('hidden')}else{binanceWithdrawFields.classList.add('hidden');bankWithdrawFields.classList.remove('hidden')}})});
 
       const withdrawBinanceAmount=document.getElementById('withdrawBinanceAmount');
       const withdrawBinanceReceive=document.getElementById('withdrawBinanceReceive');
@@ -801,34 +798,51 @@
       withdrawBankAmount.addEventListener('blur',()=>{let val=parseFloat(withdrawBankAmount.value);if(isNaN(val)||val<20)val=20;withdrawBankAmount.value=val;refreshWithdrawBankSummary()});
       refreshWithdrawBankSummary();
 
-      document.getElementById('requestWithdrawBtn').addEventListener('click',()=>{
+      document.getElementById('requestWithdrawBtn').addEventListener('click', async () => {
         let amount=0;
-        if(withdrawMethod==='binance'){
+        const isBinance = !binanceWithdrawFields.classList.contains('hidden');
+        
+        if(isBinance){
           amount=parseFloat(document.getElementById('withdrawBinanceAmount').value)||0;
           if(!document.getElementById('withdrawBinanceAddress').value)return toastWarning('Enter your crypto wallet address.','Address required');
         }else{
           amount=parseFloat(document.getElementById('withdrawBankAmount').value)||0;
           if(!document.getElementById('withdrawHolder').value||!document.getElementById('withdrawAccountNumber').value)return toastWarning('Please fill in your bank details.','Missing info');
         }
+        
         if(amount<20)return toastError('Minimum withdrawal is $20.','Amount too low');
-        if(!currentUser||currentUser.balance<amount)return toastError('Insufficient balance for this withdrawal.','Insufficient funds');
-        if(amount<=0)return toastError('Please enter a valid amount.','Invalid amount');
-        const createdAt=new Date().toLocaleString();
-        const approvalDelay = getWithdrawApprovalDelay();
-        const approveAt=Date.now()+approvalDelay;
+        if(!currentUserProfile||currentUserProfile.balance<amount)return toastError('Insufficient balance for this withdrawal.','Insufficient funds');
+        
+        const newBal = Number(currentUserProfile.balance) - amount;
+        await supabase.from('profiles').update({ balance: newBal }).eq('id', currentUser.id);
+        await refreshProfile();
+
+        await supabase.from('history').insert({
+          user_id: currentUser.id,
+          type: 'withdraw',
+          description: 'Withdraw request (pending)',
+          detail: isBinance ? 'Crypto' : 'Bank / Mobile',
+          amount: amount,
+          status: 'pending'
+        });
+
         document.getElementById('withdrawPendingMessage').classList.remove('hidden');
         toastInfo(`Withdraw will approve within 3 Minutes.`,'Request pending');
-        addHistory(currentUser.phone,{type:'withdraw',description:'Withdraw request (pending)',detail:withdrawMethod==='binance'?'Crypto':'Bank / Mobile',amount:amount,time:createdAt});
         renderHistory();
-        addPendingRequest({id:'wd_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),type:'withdraw',phone:currentUser.phone,amount:amount,createdAt:createdAt,approveAt:approveAt});
-        setTimeout(processPendingRequests,approvalDelay+500);
+        
+        const delay = getWithdrawApprovalDelay();
+        setTimeout(async () => {
+           await supabase.from('history').update({ status: 'finished', description: 'Withdraw approved' })
+             .eq('user_id', currentUser.id).eq('type', 'withdraw').eq('status', 'pending');
+           renderHistory();
+           toastSuccess(`Withdrawal of $${amount.toFixed(2)} approved!`, 'Withdrawal Complete');
+        }, delay);
+
         setTimeout(()=>withdrawModal.classList.add('hidden'),2000);
       });
 
       // ============================================================
-      // AVIATOR GAME — FAIR MULTIPLIER (USER CAN WIN OR LOSE)
-      // Auto crash: 1.00 – 2.10 | Win if crash >= target
-      // 10s betting window | Last 20 multipliers saved
+      // AVIATOR GAME
       // ============================================================
       const aviatorMultiplierEl=document.getElementById('aviatorMultiplier');
       const aviatorPlane=document.getElementById('aviatorPlane');
@@ -900,7 +914,6 @@
         shakeCleanupTimeout=setTimeout(()=>{aviatorDisplay.classList.remove('screen-shake');shakeCleanupTimeout=null},800);
       }
 
-      // Fair crash multiplier: 1.00 – 2.10 (can be above or below target)
       function generateFairCrashMultiplier() {
         return Math.round((1 + Math.random() * 1.10) * 100) / 100;
       }
@@ -947,7 +960,7 @@
         if(gameInterval){clearInterval(gameInterval);gameInterval=null}
         roundActive=true;
         startBtn.disabled=true;
-        // Fair multiplier — user can win or lose
+        
         let crashMultiplier = generateFairCrashMultiplier();
         if(pendingBet) pendingBet.forcedCrash = crashMultiplier;
         roundCrashMultiplier=crashMultiplier;
@@ -957,64 +970,59 @@
         const stepDuration=70;
         aviatorPlane.className='aviator-plane flying';
         gameMsg.innerHTML='<i class="fas fa-plane"></i> Flying…';
+        
         gameInterval=setInterval(()=>{
           step++;
           const progress=step/totalSteps;
           const eased=1-Math.pow(1-progress,3);
           currentFlightMultiplier=1+(peakMultiplier-1)*eased;
           aviatorMultiplierEl.textContent=currentFlightMultiplier.toFixed(2)+'x';
+          
           if(currentFlightMultiplier>=roundCrashMultiplier){
             clearInterval(gameInterval);gameInterval=null;
             const finalCrash=roundCrashMultiplier;
             aviatorMultiplierEl.textContent=finalCrash.toFixed(2)+'x';
 
             if(pendingBet && currentUser){
-              const { amount, target, phone, betId } = pendingBet;
+              const { amount, target, betId } = pendingBet;
               const won = finalCrash >= target;
 
               if (won) {
-                // WIN
                 const payout = amount * target;
                 aviatorMultiplierEl.className = 'aviator-multiplier win';
                 aviatorPlane.className = 'aviator-plane';
-                const users = getUsers();
-                const idx = users.findIndex(u => u.phone === phone);
-                if (idx !== -1) {
-                  users[idx].balance = (users[idx].balance || 0) + payout;
-                  saveUsers(users);
-                  currentUser = users[idx];
-                  updateBalanceUI();
-                }
-                updateHistoryEntry(phone, h => h.id === betId, {
+                
+                const newBal = Number(currentUserProfile.balance) + payout;
+                supabase.from('profiles').update({ balance: newBal }).eq('id', currentUser.id).then(()=>{
+                  refreshProfile();
+                });
+                
+                supabase.from('history').update({
                   status: 'finished',
                   description: `Aviator WON at ${target.toFixed(2)}x (crashed ${finalCrash.toFixed(2)}x)`,
-                  detail: `Bet: $${amount.toFixed(2)} • Payout: $${payout.toFixed(2)}`,
                   win: true,
                   amount: payout
-                });
-                // GREEN WIN TOAST
+                }).eq('id', betId).then(()=> renderHistory());
+
                 toastWin(`You won $${payout.toFixed(2)} at ${target.toFixed(2)}x!`, '🎉 Win!');
                 gameMsg.innerHTML = `<i class="fas fa-trophy" style="color:#34a853;"></i> WON $${payout.toFixed(2)} at ${target.toFixed(2)}x!`;
               } else {
-                // LOSS
                 aviatorMultiplierEl.className = 'aviator-multiplier loss';
                 aviatorPlane.className = 'aviator-plane crashed';
                 playCrashFX();
-                updateHistoryEntry(phone, h => h.id === betId, {
+                
+                supabase.from('history').update({
                   status: 'finished',
                   description: `Aviator LOST at ${target.toFixed(2)}x (crashed ${finalCrash.toFixed(2)}x)`,
-                  detail: `Bet: $${amount.toFixed(2)} • No payout`,
-                  win: false,
-                  amount: amount
-                });
+                  win: false
+                }).eq('id', betId).then(()=> renderHistory());
+
                 toastLoss(`Bet lost at ${finalCrash.toFixed(2)}x (target ${target.toFixed(2)}x)`, 'Better luck next time');
                 gameMsg.innerHTML = `💥 CRASHED at ${finalCrash.toFixed(2)}x — you lost $${amount.toFixed(2)}`;
               }
 
               pendingBet = null;
-              renderHistory();
             } else {
-              // No bet — just show crash
               aviatorMultiplierEl.className = 'aviator-multiplier loss';
               aviatorPlane.className = 'aviator-plane crashed';
               playCrashFX();
@@ -1066,42 +1074,46 @@
         forceClearFX();
       }
 
-      startBtn.addEventListener('click',()=>{
-        if(!currentUser)return toastWarning('Please log in to bet.','Not logged in');
-        if(pendingBet)return toastWarning('You already have a bet for this round.','Bet already placed');
-        if(roundActive)return toastWarning('Wait for the next betting window.','Round in progress');
+      startBtn.addEventListener('click', async () => {
+        if(!currentUser || !currentUserProfile) return toastWarning('Please log in to bet.','Not logged in');
+        if(pendingBet) return toastWarning('You already have a bet for this round.','Bet already placed');
+        if(roundActive) return toastWarning('Wait for the next betting window.','Round in progress');
+        
         const betAmount=parseFloat(document.getElementById('betAmount').value);
         const targetMultiplier=parseFloat(document.getElementById('betMultiplier').value);
-        if(isNaN(betAmount)||betAmount<1||betAmount>1000)return toastError('Bet amount must be between $1 and $1,000.','Invalid amount');
-        if(isNaN(targetMultiplier)||targetMultiplier<1.01||targetMultiplier>100)return toastError('Target multiplier must be between 1.01 and 100.','Invalid target');
-        if(currentUser.balance<betAmount)return toastError('Insufficient balance.','Insufficient funds');
-        const users=getUsers();
-        const idx=users.findIndex(u=>u.phone===currentUser.phone);
-        if(idx===-1||users[idx].balance<betAmount)return toastError('Insufficient balance.','Insufficient funds');
-        users[idx].balance-=betAmount;saveUsers(users);
-        currentUser=users[idx];updateBalanceUI();
-        const betId='bet_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
-        const createdAt=new Date().toLocaleString();
-        addHistory(currentUser.phone,{id:betId,type:'bet',status:'pending',description:`Aviator bet — Target ${targetMultiplier.toFixed(2)}x`,detail:`Amount: $${betAmount.toFixed(2)} • Waiting for flight…`,amount:betAmount,win:false,time:createdAt});
-        renderHistory();
-        pendingBet={amount:betAmount,target:targetMultiplier,phone:currentUser.phone,betId:betId};
-        // YELLOW TOAST for bet placed
+        
+        if(isNaN(betAmount)||betAmount<1||betAmount>1000) return toastError('Bet amount must be between $1 and $1,000.','Invalid amount');
+        if(isNaN(targetMultiplier)||targetMultiplier<1.01||targetMultiplier>100) return toastError('Target multiplier must be between 1.01 and 100.','Invalid target');
+        
+        if(Number(currentUserProfile.balance) < betAmount) return toastError('Insufficient balance.','Insufficient funds');
+        
+        const newBal = Number(currentUserProfile.balance) - betAmount;
+        await supabase.from('profiles').update({ balance: newBal }).eq('id', currentUser.id);
+        await refreshProfile();
+        
+        const { data: histData, error } = await supabase.from('history').insert({
+          user_id: currentUser.id,
+          type: 'bet',
+          description: `Aviator bet — Target ${targetMultiplier.toFixed(2)}x`,
+          detail: `Amount: $${betAmount.toFixed(2)}`,
+          amount: betAmount,
+          win: false,
+          status: 'pending'
+        }).select().single();
+        
+        if (error) return toastError('Failed to place bet.', 'Database Error');
+
+        pendingBet={ amount:betAmount, target:targetMultiplier, betId: histData.id };
         toastWarning(`Bet placed: $${betAmount.toFixed(2)} at ${targetMultiplier.toFixed(2)}x`, 'Bet accepted');
         startBtn.disabled=true;
         gameMsg.innerHTML=`<i class="fas fa-check-circle" style="color:#34a853;"></i> Bet placed! Target: ${targetMultiplier.toFixed(2)}x — waiting for flight…`;
+        renderHistory();
       });
 
-      // ============================================================
-      // BULLETPROOF INIT — runs after DOM is ready, retries until
-      // the countdown is actually ticking.
-      // ============================================================
+      // BULLETPROOF INIT
       function bootGame(){
-        if(!countdownWrap || !aviatorMultiplierEl || !aviatorPlane){
-          console.log('[Boot] Game elements not ready yet, retrying…');
-          return false;
-        }
+        if(!countdownWrap || !aviatorMultiplierEl || !aviatorPlane) return false;
         if(countdownInterval || gameInterval) return true;
-        console.log('[Boot] Starting auto-play loop');
         startAutoPlay();
         return true;
       }
@@ -1110,9 +1122,7 @@
       const bootTimer = setInterval(()=>{
         bootTries++;
         const ok = bootGame();
-        if(ok || bootTries > 20){
-          clearInterval(bootTimer);
-        }
+        if(ok || bootTries > 20) clearInterval(bootTimer);
       }, 300);
 
       if(document.readyState === 'loading'){
@@ -1125,51 +1135,43 @@
       window.addEventListener('focus', bootGame);
       window.addEventListener('online', bootGame);
 
-      setInterval(()=>{
-        processPendingRequests();
-        if(currentUser){currentUser=getCurrentUser();updateBalanceUI();renderHistory()}
-        if(!autoPlayActive && !countdownInterval && !gameInterval){
-          bootGame();
-        }
-      }, 5000);
-
-      processPendingRequests();
-
-      // ---- EARLY SESSION RESTORE ----
-      (function earlyRestore() {
-        const user = restoreSession();
-        if (user) {
-          currentUser = user;
-          authSection.classList.add('hidden');
-          dashboardSection.classList.remove('hidden');
-          document.getElementById('logoutBtn').classList.remove('hidden');
-          document.getElementById('welcomeUsername').textContent = `Welcome, ${user.fullname}`;
-          updateBalanceUI();
-          renderHistory();
-          processPendingRequests();
+      // Session Restoration Check on Load
+      window.addEventListener('DOMContentLoaded', async () => {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+          showDashboard();
+        } else {
+          authSection.classList.remove('hidden');
+          dashboardSection.classList.add('hidden');
+          document.getElementById('logoutBtn').classList.add('hidden');
           startAutoPlay();
         }
-      })();
+      });
+
+      // Auth State Change Listener (Auto-sync cross-device)
+      supabase.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_IN') {
+          showDashboard();
+        } else if (event === 'SIGNED_OUT') {
+          currentUser = null;
+          currentUserProfile = null;
+          authSection.classList.remove('hidden');
+          dashboardSection.classList.add('hidden');
+          document.getElementById('logoutBtn').classList.add('hidden');
+          stopAutoPlay();
+        }
+      });
+      
+      // Poll to update balance in case of pending approvals
+      setInterval(async () => {
+        if (currentUser) {
+          await refreshProfile();
+        }
+      }, 5000);
 
       window.showDashboard=showDashboard;
       window.stopAutoPlay=stopAutoPlay;
 
-      window.addEventListener('storage',e=>{
-        if(e.key===STORAGE_PREFIX+'currentUser'||e.key===STORAGE_PREFIX+'users'||e.key===STORAGE_PREFIX+'pending'||e.key.startsWith(STORAGE_PREFIX+'history_')){
-          const user = restoreSession();
-          if(!user){
-            authSection.classList.remove('hidden');dashboardSection.classList.add('hidden');document.getElementById('logoutBtn').classList.add('hidden');stopAutoPlay();
-          }else{
-            currentUser=user;updateBalanceUI();renderHistory();document.getElementById('logoutBtn').classList.remove('hidden');processPendingRequests();
-            if(!autoPlayActive)startAutoPlay();
-          }
-        }
-      });
-
-      // ---- SAVE SESSION ON UNLOAD ----
-      window.addEventListener('beforeunload', () => {
-        if (currentUser) saveSession(currentUser.phone);
-      });
     })();
   </script>
 </body>

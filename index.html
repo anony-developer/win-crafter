@@ -443,7 +443,7 @@
     const SUPABASE_URL = 'https://gpnlfuuyqzgejumsbhkn.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwbmxmdXV5cXpnZWp1bXNiaGtuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MzIwMzMsImV4cCI6MjExMjQwODAzM30.tG2Ms00OFmxJJfolUu2PjS-EtDTEgwcHL3Ch0EFJ7sQ';
     
-    // FIX: Renamed to 'db' to prevent collision with the CDN global variable
+    // Renamed to 'db' to prevent collision with the CDN global variable
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     (function(){
@@ -560,30 +560,26 @@
         
         const fullPhone=signupCountryDial.value + phoneInput.replace(/\D/g,'');
         
+        // We pass the extra data here. The Database Trigger handles the rest!
         const { data: authData, error: authError } = await db.auth.signUp({
           email: email,
-          password: password
+          password: password,
+          options: {
+            data: {
+              fullname: fullname,
+              phone: fullPhone,
+              country: country
+            }
+          }
         });
 
         if (authError) return toastError(authError.message, 'Signup Failed');
+        
+        // NOTE: We removed the manual db.from('profiles').insert() here because the 
+        // database trigger handles it automatically now. This fixes the permission error.
 
-        if (authData.user) {
-          const { error: profileError } = await db.from('profiles').insert({
-            id: authData.user.id,
-            fullname: fullname,
-            phone: fullPhone,
-            country: country,
-            balance: 0
-          });
-
-          if (profileError) {
-            console.error(profileError);
-            return toastError('Failed to create profile data.', 'Database Error');
-          }
-          
-          toastSuccess('Account created! Please log in.', 'Welcome aboard');
-          showAuthCard(loginCard);
-        }
+        toastSuccess('Account created! Please log in.', 'Welcome aboard');
+        showAuthCard(loginCard);
       });
 
       // --- SUPABASE AUTH: LOGIN ---

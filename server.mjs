@@ -12,6 +12,12 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// --- HELPER: Get Pakistan Time ---
+function getPKT() {
+  return new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' });
+}
+
+// --- AUTH ---
 app.post('/api/signup', async (req, res) => {
   const { fullname, country, phone, email, password } = req.body;
   const users = await store.getUsers();
@@ -34,31 +40,43 @@ app.get('/api/history/:phone', async (req, res) => res.json(await store.getHisto
 app.get('/api/multipliers', async (req, res) => res.json(await store.getMultipliers()));
 app.post('/api/multipliers', async (req, res) => { await store.saveMultipliers(req.body.slice(0, 20)); res.json({ success: true }); });
 
+// --- REQUESTS (Deposit/Withdraw) ---
 app.post('/api/request', async (req, res) => {
   const { type, phone, amount, bonus } = req.body;
   const pending = await store.getPending();
   const id = type + '_' + Date.now();
-  pending.push({ id, type, phone, amount, bonus, createdAt: new Date().toLocaleString() });
+  const pktTime = getPKT(); // Get Pakistan Time
+
+  pending.push({ id, type, phone, amount, bonus, createdAt: pktTime });
   await store.savePending(pending);
+  
   const hist = await store.getHistory(phone);
-  hist.unshift({ type, description: `${type} pending`, detail: `$${amount}`, amount, time: new Date().toLocaleString() });
+  hist.unshift({ type, description: `${type} pending`, detail: `$${amount}`, amount, time: pktTime });
   await store.saveHistory(phone, hist);
+  
   res.json({ success: true });
 });
 
+// --- BET (ALWAYS LOSE) ---
 app.post('/api/bet', async (req, res) => {
   const { phone, amount } = req.body;
   const users = await store.getUsers();
   const idx = users.findIndex(u => u.phone === phone);
   if (idx === -1 || users[idx].balance < amount) return res.status(400).json({ error: 'Insufficient funds' });
+  
   users[idx].balance -= amount;
   await store.saveUsers(users);
+
+  const pktTime = getPKT(); // Get Pakistan Time
+
   const hist = await store.getHistory(phone);
-  hist.unshift({ type: 'bet', description: `Aviator LOST`, detail: `Stake lost: $${amount}`, amount, win: false, time: new Date().toLocaleString() });
+  hist.unshift({ type: 'bet', description: `Aviator LOST`, detail: `Stake lost: $${amount}`, amount, win: false, time: pktTime });
   await store.saveHistory(phone, hist);
+  
   res.json({ success: true, newBalance: users[idx].balance });
 });
 
+// --- ADMIN ---
 app.get('/api/admin/pending', async (req, res) => res.json(await store.getPending()));
 app.get('/api/admin/users', async (req, res) => res.json(await store.getUsers()));
 
@@ -67,14 +85,22 @@ app.post('/api/admin/approve', async (req, res) => {
   let pending = await store.getPending();
   const reqItem = pending.find(p => p.id === id);
   if (!reqItem) return res.status(404).json({ error: 'Not found' });
+
   const users = await store.getUsers();
   const idx = users.findIndex(u => u.phone === reqItem.phone);
+  
   if (reqItem.type === 'deposit') users[idx].balance += (reqItem.amount + reqItem.bonus);
   else if (reqItem.type === 'withdraw' && users[idx].balance >= reqItem.amount) users[idx].balance -= reqItem.amount;
   await store.saveUsers(users);
+
+  // Update history description to "approved" (keeps original request time)
   const hist = await store.getHistory(reqItem.phone);
   const hIdx = hist.findIndex(h => h.description.includes('pending') && h.amount === reqItem.amount);
-  if (hIdx !== -1) { hist[hIdx].description = `${reqItem.type} approved`; await store.saveHistory(reqItem.phone, hist); }
+  if (hIdx !== -1) { 
+    hist[hIdx].description = `${reqItem.type} approved`; 
+    await store.saveHistory(reqItem.phone, hist); 
+  }
+
   await store.savePending(pending.filter(p => p.id !== id));
   res.json({ success: true });
 });
@@ -83,9 +109,14 @@ app.post('/api/admin/reject', async (req, res) => {
   const { id } = req.body;
   let pending = await store.getPending();
   const reqItem = pending.find(p => p.id === id);
+  
   const hist = await store.getHistory(reqItem.phone);
   const hIdx = hist.findIndex(h => h.description.includes('pending') && h.amount === reqItem.amount);
-  if (hIdx !== -1) { hist[hIdx].description = `${reqItem.type} rejected`; await store.saveHistory(reqItem.phone, hist); }
+  if (hIdx !== -1) { 
+    hist[hIdx].description = `${reqItem.type} rejected`; 
+    await store.saveHistory(reqItem.phone, hist); 
+  }
+  
   await store.savePending(pending.filter(p => p.id !== id));
   res.json({ success: true });
 });

@@ -93,7 +93,6 @@ app.post('/api/admin/approve', async (req, res) => {
   else if (reqItem.type === 'withdraw' && users[idx].balance >= reqItem.amount) users[idx].balance -= reqItem.amount;
   await store.saveUsers(users);
 
-  // Update history description to "approved" (keeps original request time)
   const hist = await store.getHistory(reqItem.phone);
   const hIdx = hist.findIndex(h => h.description.includes('pending') && h.amount === reqItem.amount);
   if (hIdx !== -1) { 
@@ -119,6 +118,30 @@ app.post('/api/admin/reject', async (req, res) => {
   
   await store.savePending(pending.filter(p => p.id !== id));
   res.json({ success: true });
+});
+
+// --- ADMIN: DELETE USER ---
+app.post('/api/admin/delete-user', async (req, res) => {
+  try {
+    const { phone } = req.body;
+    
+    // 1. Remove from users list
+    const users = await store.getUsers();
+    const filteredUsers = users.filter(u => u.phone !== phone);
+    await store.saveUsers(filteredUsers);
+
+    // 2. Remove any pending requests for this user
+    const pending = await store.getPending();
+    const filteredPending = pending.filter(p => p.phone !== phone);
+    await store.savePending(filteredPending);
+
+    // 3. Overwrite their history file to an empty array (wipes it)
+    await store.saveHistory(phone, []);
+
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete user' });
+  }
 });
 
 app.use((req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));

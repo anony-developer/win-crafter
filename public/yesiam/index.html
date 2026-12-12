@@ -12,14 +12,16 @@
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
     .card { background: #12221a; border: 1px solid #24402f; border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .user-card { flex-direction: column; align-items: flex-start; }
+    .user-card { flex-direction: row; align-items: center; }
     .muted { color: #8fb5a0; font-size: 13px; margin-top: 4px; }
     .amount { font-weight: 800; font-size: 18px; color: #34a853; }
-    button { border: none; border-radius: 8px; padding: 10px 16px; font-weight: 700; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+    button { border: none; border-radius: 8px; padding: 8px 12px; font-weight: 700; cursor: pointer; font-size: 13px; transition: all 0.2s; }
     button:hover { transform: translateY(-1px); opacity: 0.9; }
     .btn-approve { background: #0f9d58; color: #fff; }
     .btn-reject { background: #db4437; color: #fff; }
-    .btn-refresh { background: #f4b400; color: #000; margin-bottom: 20px; }
+    .btn-delete { background: transparent; border: 1px solid #db4437; color: #db4437; margin-left: 10px; }
+    .btn-delete:hover { background: #db4437; color: #fff; }
+    .btn-refresh { background: #f4b400; color: #000; margin-bottom: 20px; padding: 10px 16px; font-size: 14px; }
     .actions { display: flex; gap: 8px; margin-top: 10px; }
     .badge { background: #db4437; color: #fff; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 800; }
   </style>
@@ -49,6 +51,7 @@
 
     async function loadData() {
       try {
+        // Load Pending
         const pending = await api('/api/admin/pending');
         document.getElementById('pendCount').textContent = pending.length;
         
@@ -65,14 +68,18 @@
           </div>
         `).join('') || '<p class="muted">No pending requests.</p>';
 
+        // Load Users
         const users = await api('/api/admin/users');
         document.getElementById('users').innerHTML = users.map(u => `
           <div class="card user-card">
             <div>
               <strong>${u.fullname}</strong><br>
-              <span class="muted">${u.phone} · ${u.email} · ${u.country}</span>
+              <span class="muted">${u.phone} · ${u.email}</span>
             </div>
-            <div class="amount">$${(u.balance || 0).toFixed(2)}</div>
+            <div style="display:flex; align-items:center;">
+              <div class="amount">$${(u.balance || 0).toFixed(2)}</div>
+              <button class="btn-delete" onclick="deleteUser('${u.phone}')">Delete</button>
+            </div>
           </div>
         `).join('') || '<p class="muted">No users registered yet.</p>';
       } catch (err) {
@@ -83,6 +90,12 @@
     async function action(id, type) {
       if (!confirm(`Are you sure you want to ${type} this request?`)) return;
       await api(`/api/admin/${type}`, 'POST', { id });
+      loadData();
+    }
+
+    async function deleteUser(phone) {
+      if (!confirm(`WARNING: Are you sure you want to completely delete the user with phone ${phone}? This will erase their balance and all history permanently.`)) return;
+      await api('/api/admin/delete-user', 'POST', { phone });
       loadData();
     }
 
